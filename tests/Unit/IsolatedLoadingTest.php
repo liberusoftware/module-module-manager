@@ -226,6 +226,22 @@ it('boots valid providers and exposes feature listing and cache lifecycle comman
         ->and(Artisan::output())->toContain('All discovered modules are valid.');
 });
 
+it('clears a damaged cache before resolving the registry for the recovery command', function () {
+    $path = $this->root.'/damaged.cache';
+    file_put_contents($path, serialize(new stdClass()));
+    config(['modules.cache' => true, 'modules.cache_path' => $path]);
+    $arguments = $_SERVER['argv'] ?? [];
+    $_SERVER['argv'] = ['artisan', 'module:clear'];
+
+    try {
+        $this->app->register(ModuleManagerServiceProvider::class, true);
+    } finally {
+        $_SERVER['argv'] = $arguments;
+    }
+
+    expect(is_file($path))->toBeFalse();
+});
+
 it('warns about bypassing discovery and refuses it in strict validation', function () {
     isolatedModule($this, 'good');
     config(['modules.paths' => [$this->root], 'modules.required' => [], 'modules.isolate_failures' => true]);
