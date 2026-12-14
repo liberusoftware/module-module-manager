@@ -22,6 +22,13 @@ final class ModuleManagerServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__.'/../config/modules.php', 'modules');
         $this->app->singleton(RegistryCache::class);
+
+        if ($this->isClearModulesCommand()) {
+            $this->app->make(RegistryCache::class)->clear((string) config('modules.cache_path'));
+
+            return;
+        }
+
         [$enabled, $disabled] = ModuleActivations::apply(
             (array) config('modules.enabled', []),
             (array) config('modules.disabled', []),
@@ -75,6 +82,11 @@ final class ModuleManagerServiceProvider extends ServiceProvider
                 $this->app->register($module->provider());
             }
         }
+    }
+
+    private function isClearModulesCommand(): bool
+    {
+        return $this->app->runningInConsole() && in_array('module:clear', $_SERVER['argv'] ?? [], true);
     }
 
     /** One module at a time: a failure leaves that module out, unless it is required. */
