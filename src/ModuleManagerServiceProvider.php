@@ -25,6 +25,9 @@ final class ModuleManagerServiceProvider extends ServiceProvider
 
         if ($this->isClearModulesCommand()) {
             $this->app->make(RegistryCache::class)->clear((string) config('modules.cache_path'));
+            $this->app->singleton(ModuleRegistry::class, fn () => $this->app->make(ModuleDiscovery::class)->discover(
+                (array) config('modules.paths', [base_path('modules')]),
+            ));
 
             return;
         }
